@@ -1,21 +1,22 @@
 import jwt from "jsonwebtoken";
 
-// The payload shape for decoding tokens safely
+// Updated interface to include 'role'
 interface TokenPayload {
   id: string;
+  role: string;
 }
 
-// Create a short-lived Access Token (usually 10–15 minutes)
-// Only store what you actually need for authorization → user ID.
-export const createAccessToken = (id: string): string => {
+// Create a short-lived Access Token
+// NOW REQUIRES ROLE: Pass role here so it can be checked in middleware
+export const createAccessToken = (id: string, role: string): string => {
   return jwt.sign(
-    { id }, // token payload
-    process.env.ACCESS_TOKEN_SECRET as string, // secret key
+    { id, role }, 
+    process.env.ACCESS_TOKEN_SECRET as string,
     { expiresIn: "15m" }
   );
 };
 
-// Create a long-lived Refresh Token (usually days or weeks)
+// Create a long-lived Refresh Token
 export const createRefreshToken = (id: string): string => {
   return jwt.sign(
     { id },
@@ -24,14 +25,26 @@ export const createRefreshToken = (id: string): string => {
   );
 };
 
-// Verifies a refresh token and returns the decoded payload
+// NEW: Verify Access Token (This was missing)
+export const verifyAccessToken = (token: string): TokenPayload => {
+  try {
+    const decoded = jwt.verify(
+      token,
+      process.env.ACCESS_TOKEN_SECRET as string
+    ) as TokenPayload;
+    return decoded;
+  } catch (err) {
+    throw new Error("Invalid Access Token");
+  }
+};
+
+// Verify Refresh Token
 export const verifyRefreshToken = (token: string): TokenPayload => {
   try {
     const decoded = jwt.verify(
       token,
       process.env.REFRESH_TOKEN_SECRET as string
     ) as TokenPayload;
-
     return decoded;
   } catch (err) {
     throw new Error("Invalid Refresh Token");

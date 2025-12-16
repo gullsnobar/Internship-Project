@@ -57,8 +57,8 @@ export const login = async (req: Request, res: Response) => {
     if (!match)
       return res.status(400).json({ message: "Invalid credentials" });
 
-    // FIXED: send only string id (NOT an object)
-    const accessToken = createAccessToken(user._id.toString());
+    // FIXED: Convert ID to string and pass the role
+    const accessToken = createAccessToken(user._id.toString(), user.role);
     const refreshToken = createRefreshToken(user._id.toString());
 
     user.refreshToken = refreshToken;
@@ -66,7 +66,7 @@ export const login = async (req: Request, res: Response) => {
 
     res.cookie("jid", refreshToken, {
       httpOnly: true,
-      secure: false,
+      secure: false, // Set to true in production (https)
       sameSite: "lax",
     });
 
@@ -99,8 +99,8 @@ export const refreshToken = async (req: Request, res: Response) => {
       if (!user || user.refreshToken !== token)
         return res.status(403).json({ message: "Refresh token expired" });
 
-      // FIXED: pass only id
-      const newAccessToken = createAccessToken(user._id.toString());
+      // FIXED: Pass both ID and Role here
+      const newAccessToken = createAccessToken(user._id.toString(), user.role);
       const newRefreshToken = createRefreshToken(user._id.toString());
 
       user.refreshToken = newRefreshToken;
@@ -108,7 +108,7 @@ export const refreshToken = async (req: Request, res: Response) => {
 
       res.cookie("jid", newRefreshToken, {
         httpOnly: true,
-        secure: false,
+        secure: false, // Set to true in production
         sameSite: "lax",
       });
 
